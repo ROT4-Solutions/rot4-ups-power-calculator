@@ -1,0 +1,8 @@
+import {calculate} from './model.mjs';
+import {$,num,fmt,rows,exportJSON} from './common.mjs';
+let result;
+function update(){try{const c=calculate(Object.fromEntries(['watts','pf','upsva','upsw','volts','ah','eff','usable','headroom'].map(k=>[k,num(k)])));result=c;$('results').hidden=false;$('error').hidden=true;$('export').disabled=false;
+$('runtime').textContent=fmt(c.minutes)+' min';$('load').textContent=fmt(c.utilization)+'%';$('recommended').textContent=fmt(c.requiredVA)+' VA';$('util').value=Math.min(100,c.utilization);$('util-text').textContent=fmt(c.utilization)+'%';$('warning').textContent=c.overloaded?'Configured UPS is overloaded; runtime estimate is not applicable.':c.headroomMet?'Configured ratings meet the selected headroom.':'Configured ratings meet current load but not selected headroom.';if(c.overloaded)$('runtime').textContent='N/A';
+rows('details',{'Apparent load':fmt(c.va)+' VA','Rated output required':fmt(c.requiredW)+' W','Battery nominal energy':fmt(c.nominalWh)+' Wh','Estimated delivered energy':fmt(c.usableWh)+' Wh','Selected headroom':fmt(c.headroom)+'%','W utilization':fmt(c.watts/c.upsw*100)+'%','VA utilization':fmt(c.va/c.upsva*100)+'%'});
+}catch(e){result=null;$('results').hidden=true;$('export').disabled=true;$('error').hidden=false;$('error').textContent=e.message;}}
+$('form').addEventListener('input',update);$('form').addEventListener('submit',e=>e.preventDefault());$('reset').addEventListener('click',()=>{$('form').reset();update();});$('export').addEventListener('click',()=>{if(result)exportJSON({...result,estimatedRuntimeApplicable:!result.overloaded,model:'Idealized estimate; not a vendor guarantee.'},'ROT4-ups-plan.json');});update();
